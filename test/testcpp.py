@@ -24,6 +24,28 @@ def preprocessing(in_, out_queue):
     finally:
         out_queue.put(out)
 
+def make_preprocessor():
+    p = Preprocessor(lex())
+    # parse() sets the source name; these tests call the helpers directly.
+    p.source = "test.c"
+    p.errors = []
+    p.error = lambda source, line, msg: p.errors.append((source, line, msg))
+    return p
+
+def tokenize(p, text):
+    p.lexer.input(text)
+    p.lexer.lineno = 1
+    tokens = []
+    while True:
+        tok = p.lexer.token()
+        if not tok:
+            break
+        tokens.append(tok)
+    return tokens
+
+def values(tokens):
+    return [t.value for t in tokens]
+
 class CPPTests(TestCase):
     "Tests related to ANSI-C style lexical preprocessor."
 
@@ -125,5 +147,36 @@ a"""
 
 a"""
         )
+
+    def test_collect_args(self):
+        p = make_preprocessor()
+        tokens = tokenize(p, "(a, (b, c), d) rest")
+        end, args, positions = p.collect_args(tokens)
+        self.assertEqual([values(arg) for arg in args], [["a"], ["(", "b", ",", " ", "c", ")"], ["d"]])
+        # end points just past the closing ')'.
+        self.assertEqual(values(tokens[end:]), [" ", "rest"])
+        self.assertEqual(positions, [1, 3, 11, 13])
+        self.assertEqual(p.errors, [])
+
+    def test_collect_args_skips_leading_whitespace(self):
+        p = make_preprocessor()
+        end, args, positions = p.collect_args(tokenize(p, " (a)"))
+        self.assertEqual((end, [values(arg) for arg in args], positions), (4, [["a"]], [2, 3]))
+        self.assertEqual(p.errors, [])
+
+    def test_collect_args_empty(self):
+        p = make_preprocessor()
+        self.assertEqual(p.collect_args(tokenize(p, "()")), (2, [], [1]))
+        self.assertEqual(p.errors, [])
+
+    def test_collect_args_missing_open_paren(self):
+        p = make_preprocessor()
+        self.assertEqual(p.collect_args(tokenize(p, "x)")), (0, [], []))
+        self.assertEqual(p.errors, [("test.c", 1, "Missing '(' in macro arguments")])
+
+    def test_collect_args_missing_close_paren(self):
+        p = make_preprocessor()
+        self.assertEqual(p.collect_args(tokenize(p, "(a, (b)")), (0, [], []))
+        self.assertEqual(p.errors, [("test.c", 1, "Missing ')' in macro arguments")])
 
 main()
