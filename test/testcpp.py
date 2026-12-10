@@ -111,6 +111,30 @@ a;"""
 a;"""
         )
 
+    def test_stringification(self):
+        self.__test_preprocessing("""\
+#define STR(x) #x
+STR(hello)"""
+            # The directive line becomes an empty line.
+            , '\n"hello"'
+        )
+
+    def test_stringification_doubles_backslashes(self):
+        self.__test_preprocessing("""\
+#define STR(x) #x
+STR(a\\b)"""
+            , '\n"a\\\\b"'
+        )
+
+    def test_token_pasting_between_arguments(self):
+        self.__test_preprocessing("""\
+#define CAT(a, b) a ## b
+CAT(foo, bar)"""
+            , """\
+
+foobar"""
+        )
+
     def test_index_error(self):
         # If there are no tokens after a word ("a") which equals to name of
         # a parameterized macro, then attempt to expand this word leads to
