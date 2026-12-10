@@ -7,6 +7,9 @@ on:
     types: [opened, reopened, edited]
   issue_comment:
     types: [created]
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
   workflow_run:
     workflows: [CI]
     types: [completed]
@@ -15,7 +18,7 @@ permissions: {}
 
 jobs:
   notify:
-    if: github.actor != 'sricharanreddycheruku'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.actor != 'sricharanreddycheruku'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
