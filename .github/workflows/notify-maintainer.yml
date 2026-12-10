@@ -1,8 +1,6 @@
 name: Notify maintainer
 
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, ready_for_review, edited]
   issues:
     types: [opened, reopened, edited]
   issue_comment:
@@ -12,7 +10,7 @@ on:
   workflow_dispatch:
   workflow_run:
     workflows: [CI]
-    types: [completed]
+    types: [requested, completed]
 
 permissions: {}
 
