@@ -1,0 +1,25 @@
+name: Notify maintainer
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+  issues:
+    types: [opened, reopened, edited]
+  issue_comment:
+    types: [created]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.actor != 'sricharanreddycheruku'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send activity event
+        env:
+          GH_TOKEN: ${{ secrets.MAINTENANCE_DISPATCH_TOKEN }}
+        run: gh api -X POST repos/sricharanreddycheruku/ply-maintenance/dispatches -f event_type=repo-activity
