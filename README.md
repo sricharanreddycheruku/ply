@@ -2,6 +2,16 @@
 
 [![Build Status](https://travis-ci.org/dabeaz/ply.svg?branch=master)](https://travis-ci.org/dabeaz/ply)
 
+## Maintenance
+
+This line carries conservative compatibility releases of PLY 3.11 for people
+who depend on the `ply` package. It only takes bug fixes and fixes for new
+Python versions, each with a test, and it does not add features or change how
+`lex.py`, `yacc.py`, `cpp.py`, `ctokens.py` and `ygen.py` behave. Releases
+from this line require Python 3.8 or newer and are tested on CPython 3.8 to
+3.15 and PyPy. See `CHANGELOG.md` for what changed and `CONTRIBUTING.md` for
+the scope.
+
 Copyright (C) 2001-2018
 David M. Beazley (Dabeaz LLC)
 All rights reserved.

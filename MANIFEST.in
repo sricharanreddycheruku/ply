@@ -4,5 +4,8 @@ recursive-include test *
 include ANNOUNCE
 include README.md
 include CHANGES
+include CHANGELOG.md
+include CONTRIBUTING.md
+include SECURITY.md
 include TODO
 global-exclude *.pyc
