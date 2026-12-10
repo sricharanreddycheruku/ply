@@ -10,6 +10,7 @@ if ".." not in sys.path:
 
 from ply.lex import lex
 from ply.cpp import *
+from ply.cpp import _trigraph_rep
 
 
 def preprocessing(in_, out_queue):
@@ -44,6 +45,33 @@ class CPPTests(TestCase):
             raise RuntimeError("Time limit exceeded!")
         else:
             self.assertMultiLineEqual(out, expected)
+
+    def test_trigraph(self):
+        expected = {
+            "??=": "#",
+            "??/": "\\",
+            "??'": "^",
+            "??(": "[",
+            "??)": "]",
+            "??!": "|",
+            "??<": "{",
+            "??>": "}",
+            "??-": "~",
+        }
+        # Every entry of the table is covered, and no more.
+        self.assertEqual(sorted(expected), sorted("??" + key for key in _trigraph_rep))
+        for sequence, character in expected.items():
+            self.assertEqual(trigraph(sequence), character, sequence)
+            self.assertEqual(trigraph("a" + sequence + "b"), "a" + character + "b", sequence)
+
+        self.assertEqual(
+            trigraph("??=define ARR(x) x??(0??)"),
+            "#define ARR(x) x[0]",
+        )
+
+    def test_trigraph_leaves_other_text_unchanged(self):
+        for text in ("", "int main(void) { return 0; }", "??x", "??", "?=", "what??", "? ?="):
+            self.assertEqual(trigraph(text), text, repr(text))
 
     def test_concatenation(self):
         self.__test_preprocessing("""\
