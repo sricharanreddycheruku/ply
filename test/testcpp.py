@@ -96,6 +96,47 @@ _k_
 _qs_"""
         )
 
+    def __define(self, text):
+        p = Preprocessor(lex())
+        p.define(text)
+        return p
+
+    def test_define_empty_macro(self):
+        p = self.__define("A")
+        macro = p.macros["A"]
+        self.assertEqual(macro.name, "A")
+        self.assertEqual(macro.value, [])
+        self.assertIsNone(macro.arglist)
+
+    def test_define_object_like_macro(self):
+        p = self.__define("B 42")
+        macro = p.macros["B"]
+        self.assertEqual("".join(t.value for t in macro.value), "42")
+        self.assertIsNone(macro.arglist)
+        self.assertFalse(macro.variadic)
+
+    def test_define_function_like_macro(self):
+        p = self.__define("ADD(x, y) x + y")
+        macro = p.macros["ADD"]
+        self.assertEqual(macro.arglist, ["x", "y"])
+        self.assertFalse(macro.variadic)
+        self.assertEqual("".join(t.value for t in macro.value), "x + y")
+
+    def test_define_variadic_macro(self):
+        p = self.__define("LOG(fmt, ...) fmt")
+        macro = p.macros["LOG"]
+        self.assertTrue(macro.variadic)
+        self.assertEqual(macro.arglist, ["fmt", "__VA_ARGS__"])
+        self.assertEqual(macro.arglist[-1], "__VA_ARGS__")
+
+    def test_undef(self):
+        p = self.__define("A")
+        p.undef(p.tokenize("A"))
+        self.assertNotIn("A", p.macros)
+        # A name that was never defined is ignored.
+        p.undef(p.tokenize("NEVER_DEFINED"))
+        self.assertNotIn("NEVER_DEFINED", p.macros)
+
     def test_deadloop_macro(self):
         # If there is a word which equals to name of a parametrized macro, then
         # attempt to expand such word as a macro manages the parser to fall
