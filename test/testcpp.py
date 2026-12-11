@@ -105,6 +105,42 @@ class CPPTests(TestCase):
         lines = self.__group_lines("a\nb\nc\n")
         self.assertEqual(len(lines), 3)
 
+    def test_continued_define_two_lines(self):
+        # The #define takes two lines, so two empty lines come out before the
+        # line that uses the macro.
+        self.__test_preprocessing("""\
+#define ADD(a, b) \\
+    a + b
+x = ADD(1, 2);
+"""         , """\
+
+
+x = 1 + 2;"""
+        )
+
+    def test_continued_define_three_lines(self):
+        self.__test_preprocessing("""\
+#define ADD3(a, b, c) \\
+    a + \\
+    b + c
+x = ADD3(1, 2, 3);
+"""         , """\
+
+
+
+x = 1 +     2 + 3;"""
+        )
+
+    def test_trailing_backslash_on_last_line(self):
+        # No line follows the backslash. The preprocessor must not raise,
+        # and the backslash comes out as it went in.
+        self.__test_preprocessing("""\
+#define A 1
+x = A; \\""", """\
+
+x = 1; \\"""
+        )
+
     def test_concatenation(self):
         self.__test_preprocessing("""\
 #define a(x) x##_
