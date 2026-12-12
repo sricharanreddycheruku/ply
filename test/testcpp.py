@@ -137,6 +137,190 @@ _qs_"""
         p.undef(p.tokenize("NEVER_DEFINED"))
         self.assertNotIn("NEVER_DEFINED", p.macros)
 
+    def test_if_defined_parenthesized_when_defined(self):
+        self.__test_preprocessing("""\
+#define A
+#if defined(A)
+yes
+#else
+no
+#endif"""
+            , """\
+
+
+yes
+
+"""
+        )
+
+    def test_if_defined_parenthesized_when_undefined(self):
+        self.__test_preprocessing("""\
+#if defined(A)
+yes
+#else
+no
+#endif"""
+            , """\
+
+
+no
+"""
+        )
+
+    def test_if_defined_without_parentheses_when_defined(self):
+        self.__test_preprocessing("""\
+#define A
+#if defined A
+yes
+#else
+no
+#endif"""
+            , """\
+
+
+yes
+
+"""
+        )
+
+    def test_if_defined_without_parentheses_when_undefined(self):
+        self.__test_preprocessing("""\
+#if defined A
+yes
+#else
+no
+#endif"""
+            , """\
+
+
+no
+"""
+        )
+
+    def test_if_not_defined_when_defined(self):
+        self.__test_preprocessing("""\
+#define A
+#if !defined(A)
+yes
+#else
+no
+#endif"""
+            , """\
+
+
+
+no
+"""
+        )
+
+    def test_if_not_defined_when_undefined(self):
+        self.__test_preprocessing("""\
+#if !defined(A)
+yes
+#else
+no
+#endif"""
+            , """\
+
+yes
+
+"""
+        )
+
+    def test_if_defined_combined_when_only_one_defined(self):
+        self.__test_preprocessing("""\
+#define A
+#if defined(A) && defined(B)
+yes
+#else
+no
+#endif"""
+            , """\
+
+
+
+no
+"""
+        )
+
+    def test_if_defined_combined_when_both_defined(self):
+        self.__test_preprocessing("""\
+#define A
+#define B
+#if defined(A) && defined(B)
+yes
+#else
+no
+#endif"""
+            , """\
+
+
+
+yes
+
+"""
+        )
+
+    def test_ifdef_when_defined(self):
+        self.__test_preprocessing("""\
+#define A
+#ifdef A
+yes
+#else
+no
+#endif"""
+            , """\
+
+
+yes
+
+"""
+        )
+
+    def test_ifdef_when_undefined(self):
+        self.__test_preprocessing("""\
+#ifdef A
+yes
+#else
+no
+#endif"""
+            , """\
+
+
+no
+"""
+        )
+
+    def test_ifndef_when_defined(self):
+        self.__test_preprocessing("""\
+#define A
+#ifndef A
+yes
+#else
+no
+#endif"""
+            , """\
+
+
+
+no
+"""
+        )
+
+    def test_ifndef_when_undefined(self):
+        self.__test_preprocessing("""\
+#ifndef A
+yes
+#else
+no
+#endif"""
+            , """\
+
+yes
+
+"""
+        )
+
     def test_deadloop_macro(self):
         # If there is a word which equals to name of a parametrized macro, then
         # attempt to expand such word as a macro manages the parser to fall
