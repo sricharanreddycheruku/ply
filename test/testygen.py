@@ -1,11 +1,13 @@
 from unittest import TestCase, main
 
+import os
 import sys
 
 if ".." not in sys.path:
     sys.path.insert(0, "..")
 
-from ply.ygen import filter_section
+import ply
+from ply.ygen import filter_section, get_source_range
 
 
 class YGenTests(TestCase):
@@ -49,6 +51,44 @@ class YGenTests(TestCase):
             "after\n",
         ]
         self.assertEqual(filter_section(lines, 'DEBUG'), lines)
+
+    def test_get_source_range_indented_markers(self):
+        lines = [
+            "before\n",
+            "    #--! demo-start\n",
+            "    body1\n",
+            "    body2\n",
+            "    #--! demo-end\n",
+            "after\n",
+        ]
+        start, end = get_source_range(lines, 'demo')
+        self.assertEqual((start, end), (2, 4))
+        self.assertEqual(lines[start:end], ["    body1\n", "    body2\n"])
+
+    def test_get_source_range_prefix_tag_not_confused(self):
+        lines = [
+            "#--! demo-notrack-start\n",
+            "    notrack_body\n",
+            "#--! demo-notrack-end\n",
+            "middle\n",
+            "    #--! demo-start\n",
+            "    demo_body\n",
+            "    #--! demo-end\n",
+        ]
+        start, end = get_source_range(lines, 'demo')
+        self.assertEqual((start, end), (5, 6))
+        self.assertEqual(lines[start:end], ["    demo_body\n"])
+        self.assertEqual(get_source_range(lines, 'demo-notrack'), (1, 2))
+
+    def test_get_source_range_real_yacc_tags(self):
+        yacc_path = os.path.join(os.path.dirname(ply.__file__), "yacc.py")
+        with open(yacc_path) as f:
+            lines = f.readlines()
+        for tag in ('parsedebug', 'parseopt', 'parseopt-notrack'):
+            with self.subTest(tag=tag):
+                start, end = get_source_range(lines, tag)
+                self.assertLess(start, end)
+                self.assertNotIn('#--!', lines[start])
 
 
 main()
